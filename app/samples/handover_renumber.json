@@ -1,0 +1,43 @@
+{
+  "stations": [
+    {
+      "station": "LXS",
+      "name": "柳溪水文站",
+      "items": [
+        {"id": "INFLOW_RAW", "type": "archive", "name": "逐日入库流量过程表", "sha256": "8aa5c3b83c1cd90b38607b08cbedb124bb7f1ac9d00caa61a4ab669bf9f070d3", "note": "编号由 A_INFLOW 改为 INFLOW_RAW；摘要不变，仍与青山水站同源"},
+        {"id": "A_PUMP", "type": "archive", "name": "泵站运行日志", "sha256": "b6ed8c677caf060759804992dc3acba2cd2b6258f46fb4874bb084e66ca1eb2b"},
+
+        {"id": "T_BALANCE", "type": "table", "name": "逐日水量平衡核算中间表", "options": [
+          {"name": "入库流量 + 泵站运行日志", "requires": ["INFLOW_RAW", "A_PUMP"]}
+        ]},
+        {"id": "T_MONTH_V_LXS", "type": "table", "name": "月度库容表", "options": [
+          {"name": "水量平衡核算后汇总", "requires": ["T_BALANCE"]}
+        ]}
+      ]
+    },
+    {
+      "station": "QSH",
+      "name": "青山水文站",
+      "items": [
+        {"id": "A_WL", "type": "archive", "name": "10月逐日水位观测记录", "sha256": "cf2e367e94940706b62dc0b3f5de1db8a5e160e144a05ef9f5e22fdb5b030f7a"},
+        {"id": "A_CURVE", "type": "archive", "name": "水位-库容关系曲线（现行版）", "sha256": "190ff78bb915263e9aec03e80fd9376c40a0d095f1f02af6b1ced3eaef2ff543"},
+        {"id": "A_DAILY", "type": "archive", "name": "逐日库容明细表（业务系统导出）", "sha256": "247901d4cd61a1645439e5f952cbe15ad44eafbcfc4dd7aab355976d961f1b7b"},
+        {"id": "A_INFLOW", "type": "archive", "name": "逐日入库流量过程表（本站副本）", "sha256": "8aa5c3b83c1cd90b38607b08cbedb124bb7f1ac9d00caa61a4ab669bf9f070d3", "note": "与柳溪站同源，换报后只按 SHA-256 归并为一份"},
+
+        {"id": "T_DAILY_CALC", "type": "table", "name": "逐日库容明细（重算中间表）", "options": [
+          {"name": "水位记录 × 现行库容曲线", "requires": ["A_WL", "A_CURVE"]}
+        ]},
+        {"id": "T_MONTH_V", "type": "table", "name": "月度库容表（交接主表）", "options": [
+          {"name": "逐日库容明细原档汇总", "requires": ["A_DAILY"]},
+          {"name": "重算逐日库容后汇总", "requires": ["T_DAILY_CALC"]}
+        ]},
+        {"id": "T_MONTH_RAIN", "type": "table", "name": "月度降雨径流对照表", "options": [
+          {"name": "西江口雨量表 + 柳溪入库流量", "requires": [
+            {"station": "XJK", "id": "A_RAIN", "sha256": "41f3b8aab08b7a2255a467bc716afe743b98af1a5f75606d431886e32933a33e"},
+            {"station": "LXS", "id": "INFLOW_RAW", "sha256": "8aa5c3b83c1cd90b38607b08cbedb124bb7f1ac9d00caa61a4ab669bf9f070d3"}
+          ]}
+        ]}
+      ]
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "name": "错误样例：跨站引用摘要对不上",
+  "stations": [
+    {
+      "station": "XJK",
+      "name": "西江口水文站",
+      "items": [
+        {"id": "A_RAIN", "type": "archive", "name": "流域逐日降水量表", "sha256": "41f3b8aab08b7a2255a467bc716afe743b98af1a5f75606d431886e32933a33e"}
+      ]
+    },
+    {
+      "station": "QSH",
+      "name": "青山水文站",
+      "items": [
+        {"id": "A_WL", "type": "archive", "name": "10月逐日水位观测记录", "sha256": "cf2e367e94940706b62dc0b3f5de1db8a5e160e144a05ef9f5e22fdb5b030f7a"},
+        {"id": "A_DAILY", "type": "archive", "name": "逐日库容明细表（业务系统导出）", "sha256": "247901d4cd61a1645439e5f952cbe15ad44eafbcfc4dd7aab355976d961f1b7b"},
+        {"id": "T_MONTH_RAIN", "type": "table", "name": "月度降雨径流对照表", "options": [
+          {"name": "西江口雨量表 + 本站水位", "requires": [
+            {"station": "XJK", "id": "A_RAIN", "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"},
+            "A_WL"
+          ]}
+        ]}
+      ]
+    }
+  ]
+}

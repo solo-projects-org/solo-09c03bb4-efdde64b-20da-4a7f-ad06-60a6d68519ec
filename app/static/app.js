@@ -3,6 +3,9 @@
  * 状态全部保存在本页内存：manifest、勾选的表、标记不可调阅的原档。
  * 任意勾选变化都会重新向 /api/compute 发起完整请求，服务端无状态，
  * 每次结果都按当前范围重算，不存在沿用旧清单的缓存。
+ *
+ * 省站总清单是对外的唯一持久化状态：/api/master 重启后仍可载入原复算区，
+ * 换报提交失败时页面不替换当前清单，并明确提示「继续使用原总清单」。
  */
 (function () {
   "use strict";
@@ -13,6 +16,7 @@
     selectedTables: new Set(),
     inaccessibleArchives: new Set(),
     debounceTimer: null,
+    masterView: null,
   };
 
   const $ = (id) => document.getElementById(id);
@@ -20,6 +24,128 @@
     String(s).replace(/[&<>"']/g, (c) =>
       ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])
     );
+
+  // --------------------------------------------------------------- 省站总清单
+  function renderMaster(snapshot) {
+    state.masterView = snapshot;
+    const versionEl = $("masterVersion");
+    const infoEl = $("masterInfo");
+    if (!snapshot || !snapshot.has_master) {
+      versionEl.textContent = "尚未生成总清单";
+      infoEl.hidden = true;
+      $("stationChips").innerHTML = "";
+      $("mergeInfo").innerHTML = "";
+      return;
+    }
+
+    versionEl.textContent =
+      `版本 v${snapshot.version} · ${snapshot.meta.station_count} 个分站 · ` +
+      `原档 ${snapshot.meta.archive_count} 份 / 表 ${snapshot.meta.table_count} 张`;
+    infoEl.hidden = false;
+
+    $("stationChips").innerHTML = snapshot.meta.stations
+      .map(
+        (s) => `
+        <span class="station-chip">
+          ${esc(s.name)}<span class="id-tag">${esc(s.station)}</span>
+          <span class="chip-count">原档 ${s.archive_count} / 表 ${s.table_count}</span>
+        </span>`
+      )
+      .join("");
+
+    const merged = snapshot.meta.merged_archives || [];
+    $("mergeInfo").innerHTML = merged.length
+      ? `<h3>按相同 SHA-256 归并的原档</h3>` +
+        merged
+          .map(
+            (m) => `
+          <div class="merge-row">
+            <span class="id-mono">${esc(m.master_id)}</span>
+            <span class="merge-src">${m.sources
+              .map((s) => `${esc(s.station)}:${esc(s.id)}`)
+              .join(" + ")}</span>
+            <span class="id-mono">sha256:${esc(m.sha256.slice(0, 12))}…</span>
+          </div>`
+          )
+          .join("")
+      : `<p class="hint" style="margin-top:14px">当前总清单没有按 SHA-256 归并的原档。</p>`;
+  }
+
+  async function fetchMaster() {
+    try {
+      const resp = await fetch("/api/master");
+      const data = await resp.json();
+      if (!resp.ok) {
+        showErrors($("handoverErrors"), data.errors || ["读取总清单失败"]);
+        return;
+      }
+      renderMaster(data);
+    } catch (e) {
+      showErrors($("handoverErrors"), [`读取总清单失败：${e.message}`]);
+    }
+  }
+
+  async function submitHandover(payload, note) {
+    const msg = $("handoverMessage");
+    const errBox = $("handoverErrors");
+    msg.hidden = true;
+    errBox.hidden = true;
+    try {
+      const resp = await fetch("/api/handover", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await resp.json();
+      if (!resp.ok || data.status !== "accepted") {
+        showErrors(
+          errBox,
+          (data.errors || ["换报失败"]).concat([
+            `${data.message || "整批拒收"}（当前版本 v${data.version ?? "?"}）`,
+          ])
+        );
+        await fetchMaster();
+        return;
+      }
+      msg.innerHTML =
+        `<strong>已受理：</strong>${esc(data.message)}；总清单版本 v${data.version}。` +
+        (note ? `<br /><span class="muted">${esc(note)}</span>` : "");
+      msg.hidden = false;
+      renderMaster({
+        version: data.version,
+        has_master: true,
+        master: data.master,
+        meta: data.meta,
+      });
+    } catch (e) {
+      showErrors(errBox, [`换报请求失败：${e.message}`]);
+    }
+  }
+
+  function loadMasterIntoRecompute() {
+    if (!state.masterView || !state.masterView.has_master) {
+      showErrors($("handoverErrors"), ["当前还没有总清单，请先上传一手换报"]);
+      return;
+    }
+    loadManifest(state.masterView.master);
+    $("loadErrors").hidden = true;
+    $("handoverErrors").hidden = true;
+    $("handoverMessage").innerHTML =
+      `<strong>已载入：</strong>总清单 v${state.masterView.version} 已放入复算区（下方勾选与结果即按它计算）。`;
+    $("handoverMessage").hidden = false;
+  }
+
+  async function loadHandoverSample(kind) {
+    try {
+      const resp = await fetch("/api/handover/samples");
+      const data = await resp.json();
+      const sample = data[kind];
+      if (!sample) return;
+      await submitHandover(sample.payload, sample.name);
+    } catch (e) {
+      showErrors($("handoverErrors"), [`样例加载失败：${e.message}`]);
+    }
+  }
 
   // --------------------------------------------------------------- 载入清单
   function loadManifest(manifest) {
@@ -276,4 +402,35 @@
   });
 
   $("recomputeBtn").addEventListener("click", recompute);
+
+  // --------------------------------------------------------------- 换报事件
+  $("handoverInput").addEventListener("change", async (ev) => {
+    const file = ev.target.files[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const payload = JSON.parse(text);
+      await submitHandover(payload, `来自文件 ${file.name}`);
+    } catch (e) {
+      showErrors($("handoverErrors"), [`换报 JSON 解析失败：${e.message}`]);
+    } finally {
+      ev.target.value = "";
+    }
+  });
+
+  $("handoverSampleInitial").addEventListener("click", () =>
+    loadHandoverSample("initial")
+  );
+  $("handoverSampleRenumber").addEventListener("click", () =>
+    loadHandoverSample("renumber")
+  );
+  $("handoverSampleDigest").addEventListener("click", () =>
+    loadHandoverSample("digest_mismatch")
+  );
+  $("handoverSampleMissing").addEventListener("click", () =>
+    loadHandoverSample("missing_material")
+  );
+  $("loadMasterBtn").addEventListener("click", loadMasterIntoRecompute);
+
+  fetchMaster();
 })();

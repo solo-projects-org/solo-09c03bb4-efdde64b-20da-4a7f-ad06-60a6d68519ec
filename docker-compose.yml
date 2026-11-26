@@ -5,9 +5,17 @@ services:
     container_name: reservoir-handover
     ports:
       - "5000:5000"
+    environment:
+      MASTER_STORE_PATH: /data/master.json
+    volumes:
+      # 总清单与各分站清单持久化到本地卷；容器重启后网页仍可载入当前总清单
+      - handover-data:/data
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/')"]
       interval: 30s
       timeout: 5s
       retries: 3
+
+volumes:
+  handover-data:

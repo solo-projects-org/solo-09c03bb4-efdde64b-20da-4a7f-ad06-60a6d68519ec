@@ -114,6 +114,47 @@ body {
 }
 .error-box ul { margin: 6px 0 0; padding-left: 18px; }
 
+.handover-message {
+  margin-top: 12px;
+  padding: 10px 14px;
+  border-radius: 6px;
+  background: var(--ok-bg);
+  border: 1px solid #b4ddc5;
+  color: var(--ok);
+  font-size: 13px;
+}
+
+.station-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.station-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  background: #eef4ff;
+  border: 1px solid #b9cff5;
+  font-size: 13px;
+}
+.station-chip .id-tag {
+  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  font-size: 11.5px;
+  color: var(--primary);
+}
+.station-chip .chip-count { color: var(--muted); font-size: 12px; }
+
+.merge-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 10px;
+  margin: 6px 0;
+  border: 1px dashed var(--border);
+  border-radius: 6px;
+  font-size: 13px;
+}
+.merge-row .merge-src { color: var(--archive); }
+
 .check-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));

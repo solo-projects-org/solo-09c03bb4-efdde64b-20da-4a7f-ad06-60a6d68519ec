@@ -13,6 +13,38 @@
   </header>
 
   <main class="container">
+    <!-- 0. 省站总清单换报 -->
+    <section class="card" id="handoverCard">
+      <h2><span class="step">S</span>省站总清单换报
+        <small id="masterVersion" class="muted">尚未生成总清单</small>
+      </h2>
+      <p class="hint">
+        上传一份换报 JSON，整份替换其中一个或多个分站的清单，未报的分站照旧。
+        分站内编号只在站内有效；跨站引用写站号 + 编号，引用原档还要填预期 SHA-256。
+        原档只按相同 SHA-256 归并，总清单统一使用「分站号:编号」。
+        任一批次有问题都会整批拒收，继续使用原总清单。
+      </p>
+      <div class="toolbar">
+        <label class="file-btn">
+          上传换报 JSON
+          <input type="file" id="handoverInput" accept=".json,application/json" hidden />
+        </label>
+        <button type="button" id="handoverSampleInitial" class="btn btn-small">首批换报样例</button>
+        <button type="button" id="handoverSampleRenumber" class="btn btn-small">改编号同批换报样例</button>
+        <button type="button" id="handoverSampleDigest" class="btn btn-small">错误样例：摘要不符</button>
+        <button type="button" id="handoverSampleMissing" class="btn btn-small">错误样例：材料缺失</button>
+        <button type="button" id="loadMasterBtn" class="btn btn-primary btn-small">载入当前总清单到复算区</button>
+      </div>
+      <div id="handoverMessage" class="handover-message" hidden></div>
+      <div id="handoverErrors" class="error-box" hidden></div>
+
+      <div id="masterInfo" hidden>
+        <h3>当前总清单</h3>
+        <div id="stationChips" class="station-chips"></div>
+        <div id="mergeInfo"></div>
+      </div>
+    </section>
+
     <!-- 1. 清单载入 -->
     <section class="card">
       <h2><span class="step">1</span>载入交接清单</h2>
