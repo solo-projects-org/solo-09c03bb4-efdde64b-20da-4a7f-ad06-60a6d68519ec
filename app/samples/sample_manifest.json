@@ -1,0 +1,57 @@
+{
+  "name": "示例：青山水文站 2026-10 月度库容表交接清单",
+  "description": "演示用清单：原档为观测记录与曲线，中间表与月度表通过备选方案复算；含一组循环引用示例（T_CYC_A / T_CYC_B）。",
+  "items": [
+    {"id": "A_WL", "type": "archive", "name": "10月逐日水位观测记录", "note": "自动监测站 8:00 水位，纸质+电子双份"},
+    {"id": "A_CURVE", "type": "archive", "name": "水位-库容关系曲线（现行版）", "note": "2025年汛后实测修订"},
+    {"id": "A_CURVE_OLD", "type": "archive", "name": "水位-库容关系曲线（历史旧版）", "note": "2019年版，库房封存；如需模拟不可调阅请在下方勾选"},
+    {"id": "A_DAILY", "type": "archive", "name": "逐日库容明细表（原档导出）", "note": "业务系统导出 CSV"},
+    {"id": "A_INFLOW", "type": "archive", "name": "逐日入库流量过程表", "note": "上游堰闸报汛"},
+    {"id": "A_OUTFLOW", "type": "archive", "name": "逐日出库流量过程表", "note": "电站调度记录"},
+    {"id": "A_GATE", "type": "archive", "name": "闸门启闭与泄量记录簿", "note": "人工值守记录，扫描件"},
+    {"id": "A_LEVEL_STAFF", "type": "archive", "name": "人工水尺校测记录", "note": "每日两次人工比测"},
+    {"id": "A_RAIN", "type": "archive", "name": "流域逐日降水量表", "note": "遥测雨量站网"},
+    {"id": "A_BATHY", "type": "archive", "name": "汛后库区地形测量成果", "note": "断面法测量，复算曲线用"},
+
+    {"id": "T_DAILY_CALC", "type": "table", "name": "逐日库容明细（重算中间表）", "options": [
+      {"name": "水位记录 × 现行库容曲线", "requires": ["A_WL", "A_CURVE"]},
+      {"name": "水位记录 × 旧版库容曲线", "requires": ["A_WL", "A_CURVE_OLD"]}
+    ]},
+
+    {"id": "T_BALANCE", "type": "table", "name": "逐日水量平衡核算中间表", "options": [
+      {"name": "入库/出库流量与泄量记录平衡", "requires": ["A_INFLOW", "A_OUTFLOW", "A_GATE"]}
+    ]},
+
+    {"id": "T_MONTH_V", "type": "table", "name": "月度库容表（交接主表）", "options": [
+      {"name": "逐日库容明细原档汇总", "requires": ["A_DAILY"]},
+      {"name": "重算逐日库容后汇总", "requires": ["T_DAILY_CALC"]},
+      {"name": "水量平衡核算后反推", "requires": ["T_BALANCE", "A_WL"]}
+    ]},
+
+    {"id": "T_MONTH_MAXMIN", "type": "table", "name": "月末及极值水位库容表", "options": [
+      {"name": "逐日库容明细原档取极值", "requires": ["A_DAILY"]},
+      {"name": "水尺校测 + 现行曲线", "requires": ["A_LEVEL_STAFF", "A_CURVE"]}
+    ]},
+
+    {"id": "T_MONTH_RAIN", "type": "table", "name": "月度降雨径流对照表", "options": [
+      {"name": "降水表 + 水量平衡表", "requires": ["A_RAIN", "T_BALANCE"]}
+    ]},
+
+    {"id": "T_OLD", "type": "table", "name": "历史口径月度库容对照表", "options": [
+      {"name": "旧版曲线重算", "requires": ["A_WL", "A_CURVE_OLD"]}
+    ]},
+
+    {"id": "T_CURVE_REBUILD", "type": "table", "name": "库容曲线重建中间表", "options": [
+      {"name": "地形测量成果重建", "requires": ["A_BATHY"]}
+    ]},
+
+    {"id": "T_CYC_A", "type": "table", "name": "循环引用示例表A（仅互相引用）", "options": [
+      {"name": "依赖示例表B", "requires": ["T_CYC_B"]},
+      {"name": "改用水位记录与现行曲线", "requires": ["A_WL", "A_CURVE"]}
+    ]},
+
+    {"id": "T_CYC_B", "type": "table", "name": "循环引用示例表B（仅互相引用）", "options": [
+      {"name": "依赖示例表A", "requires": ["T_CYC_A"]}
+    ]}
+  ]
+}

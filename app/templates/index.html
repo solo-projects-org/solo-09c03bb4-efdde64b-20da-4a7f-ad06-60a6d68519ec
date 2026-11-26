@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>月度库容表交接 · 复算可行性分析</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+</head>
+<body>
+  <header class="topbar">
+    <h1>水文数仓 · 月度库容表交接复算分析</h1>
+    <p class="subtitle">上传 JSON 清单，勾选待交接表与暂不可调阅原档，自动追溯可调阅原档并给出最小原档清单</p>
+  </header>
+
+  <main class="container">
+    <!-- 1. 清单载入 -->
+    <section class="card">
+      <h2><span class="step">1</span>载入交接清单</h2>
+      <div class="toolbar">
+        <label class="file-btn">
+          选择 JSON 清单
+          <input type="file" id="fileInput" accept=".json,application/json" hidden />
+        </label>
+        <button type="button" id="sampleBtn" class="btn">载入可试示例清单</button>
+        <span id="manifestName" class="manifest-name">尚未载入清单</span>
+      </div>
+      <p class="hint">原档至多 14 份；清单结构见项目 README。每次勾选变化都会按当前范围重新计算，不沿用旧结果。</p>
+      <div id="loadErrors" class="error-box" hidden></div>
+    </section>
+
+    <!-- 2. 原档可调阅范围 -->
+    <section class="card" id="archiveCard" hidden>
+      <h2><span class="step">2</span>原档可调阅范围
+        <small id="archiveCount" class="muted"></small>
+      </h2>
+      <p class="hint">勾选表示该原档<strong>暂不可调阅</strong>，取消勾选即恢复可调阅；任何变更都会即时重算。</p>
+      <div id="archiveList" class="check-grid"></div>
+    </section>
+
+    <!-- 3. 待交接表 -->
+    <section class="card" id="tableCard" hidden>
+      <h2><span class="step">3</span>勾选本次要交接的表
+        <small class="muted">（默认全选）</small>
+      </h2>
+      <div class="toolbar">
+        <button type="button" id="selectAllBtn" class="btn btn-small">全选</button>
+        <button type="button" id="selectNoneBtn" class="btn btn-small">全不选</button>
+        <button type="button" id="recomputeBtn" class="btn btn-primary btn-small">立即复算</button>
+      </div>
+      <div id="tableList" class="check-grid"></div>
+    </section>
+
+    <!-- 4. 结果 -->
+    <section class="card" id="resultCard" hidden>
+      <h2><span class="step">4</span>复算分析结果</h2>
+      <div id="computeErrors" class="error-box" hidden></div>
+
+      <div id="summary" class="summary" hidden>
+        <div class="summary-item ok">
+          <div class="num" id="numOk">0</div>
+          <div class="label">可复算表</div>
+        </div>
+        <div class="summary-item bad">
+          <div class="num" id="numBad">0</div>
+          <div class="label">无法复算表</div>
+        </div>
+        <div class="summary-item min">
+          <div class="num" id="numMin">0</div>
+          <div class="label">支撑所需最少原档（共用只算一份）</div>
+        </div>
+      </div>
+
+      <div id="minimumBox" hidden>
+        <h3>最少原档清单</h3>
+        <table class="data-table">
+          <thead><tr><th>原档</th><th>编号</th><th>支撑的交接表</th></tr></thead>
+          <tbody id="minimumBody"></tbody>
+        </table>
+      </div>
+
+      <div id="okBox" hidden>
+        <h3>可复算表：所用方案与各层材料</h3>
+        <div id="okList"></div>
+      </div>
+
+      <div id="badBox" hidden>
+        <h3>无法复算的表及受阻原因</h3>
+        <div id="badList"></div>
+      </div>
+
+      <div id="emptyResult" class="hint" hidden>未勾选任何待交接表，没有需要分析的对象。</div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <span>复算依据必须追溯到可调阅原档；仅靠表间互相引用（含循环引用）不计为可复算。</span>
+  </footer>
+
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
